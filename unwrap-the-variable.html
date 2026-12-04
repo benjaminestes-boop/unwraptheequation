@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unwrap the Variable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ee; --panel:#fffdf9; --ink:#1f2a24; --muted:#5a645e; --line:#e7dcc8;
+  --green:#1d5c42; --green-2:#2b7a57; --red:#b8322a; --red-2:#e9584a;
+  --gold:#d9a22b; --gold-2:#f3cf72; --cream:#fff3dc;
+  --good:#1e7a45; --good-bg:#e5f5ea; --bad:#a8231b; --bad-bg:#fde8e6; --hint-bg:#fff4dd;
+  --focus:#1a5fd0; --work:#c0392b;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg); color:var(--ink); font-family:"Atkinson Hyperlegible", Verdana, serif; font-size:17px; line-height:1.45; overflow-x:hidden}
+button{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+.hidden{display:none !important}
+.v{font-style:italic; color:var(--green)}
+
+/* Header */
+header.top{background:var(--green); color:#fff; padding:12px 16px;
+  background-image:radial-gradient(circle,rgba(255,255,255,.08) 0 2px,transparent 2.5px); background-size:22px 22px}
+.top-inner,.levels,.progress-row{max-width:820px; margin:0 auto}
+.top-inner{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; justify-content:space-between}
+h1{margin:0; font-size:clamp(1.35rem,3.6vw,1.9rem)}
+.stats{display:flex; gap:8px; flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); border-radius:999px; padding:4px 12px; font-weight:700; font-size:.95rem}
+.levels{margin-top:10px; display:flex; flex-wrap:wrap; gap:6px}
+.lvl{background:transparent; color:#fff; border:2px solid rgba(255,255,255,.45); border-radius:10px; padding:4px 12px; cursor:pointer; font-weight:700; font-size:.92rem}
+.lvl:hover{border-color:#fff}
+.lvl[aria-pressed="true"]{background:var(--gold-2); color:var(--green); border-color:var(--gold-2)}
+.progress-row{margin-top:10px; display:flex; align-items:center; gap:10px; font-size:.92rem; flex-wrap:wrap}
+.bar{flex:1 1 140px; height:10px; background:rgba(255,255,255,.22); border-radius:999px; overflow:hidden}
+.bar > span{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--gold-2),#fff0b8); transition:width .4s}
+
+main{max-width:820px; margin:0 auto; padding:16px}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 16px 20px}
+
+/* Step tracker */
+.tracker{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 14px; padding:0; list-style:none}
+.tracker li{display:flex; align-items:center; gap:6px; padding:4px 10px 4px 5px; border-radius:999px; background:#f3ece0; color:var(--muted); font-size:.9rem; font-weight:700}
+.tracker .n{width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:#fff; font-size:.8rem; color:var(--ink)}
+.tracker li.now{background:var(--gold-2); color:var(--ink)}
+.tracker li.done{background:var(--good-bg); color:var(--good)}
+.tracker li.done .n{background:var(--good); color:#fff}
+
+.giftlabel{margin:0; text-align:center; color:var(--muted); font-size:.95rem; font-weight:700}
+.instr{margin:4px 0 14px; text-align:center; font-size:clamp(1.1rem,3vw,1.3rem); font-weight:700; color:var(--green)}
+
+/* Wrapped equation */
+.stage{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 12px; padding:30px 8px 22px;
+  background:#fff; border:2px solid var(--line); border-radius:16px; font-size:clamp(1.5rem,5.2vw,2.3rem); font-weight:700; min-height:120px}
+.wrapL{position:relative; display:inline-flex; align-items:center; padding:13px; border-radius:14px; vertical-align:middle}
+.wrapL::before{content:""; position:absolute; inset:0; border-radius:14px; z-index:0}
+.wrapL.outer::before{background:repeating-linear-gradient(45deg,var(--red) 0 10px,var(--red-2) 10px 16px,#fff2ee 16px 20px,var(--red-2) 20px 26px)}
+.wrapL.inner::before{background:radial-gradient(circle,var(--gold-2) 0 2.5px,transparent 3px) 0 0/16px 16px, radial-gradient(circle,#fff 0 2px,transparent 2.5px) 8px 8px/16px 16px, var(--green)}
+.wrapL > .inside{position:relative; z-index:1; background:#fff; border-radius:9px; padding:2px 12px; display:inline-flex; align-items:center; gap:10px; white-space:nowrap}
+.wrapL.inner > .inside{padding:2px 8px}
+.tagL{position:absolute; z-index:2; top:-13px; left:12px; font-size:.62rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  background:#fff; border:2px solid currentColor; border-radius:7px; padding:0 7px; line-height:1.55; white-space:nowrap}
+.wrapL.outer > .tagL{color:var(--red)}
+.wrapL.inner > .tagL{color:var(--green); top:auto; bottom:-13px; left:50%; transform:translateX(-50%)}
+.wrapL.outer{padding:15px 15px 22px}
+.bow{position:absolute; z-index:2; top:-17px; right:16px; width:46px; height:22px}
+.bow::before,.bow::after{content:""; position:absolute; top:2px; width:22px; height:16px; border:5px solid var(--gold); border-radius:50%; background:transparent}
+.bow::before{left:0; transform:rotate(-15deg)} .bow::after{right:0; transform:rotate(15deg)}
+.wrapL.glow::before{box-shadow:0 0 0 4px var(--gold-2)}
+.wrapL.torn::before{animation:rip .7s ease-in forwards}
+.wrapL.torn > .tagL,.wrapL.torn > .bow{animation:fade .3s forwards}
+@keyframes rip{40%{transform:scale(1.04) rotate(-2deg)}100%{transform:translateY(60px) rotate(10deg) scale(1.05); opacity:0}}
+@keyframes fade{to{opacity:0}}
+.stage.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+.giftChip{display:inline-flex; align-items:center; gap:8px; background:#fff3c4; border:3px solid var(--gold); border-radius:12px; padding:2px 14px; animation:pop .5s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.frac{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05}
+.frac > :first-child{border-bottom:3px solid var(--ink); padding:0 4px; margin-bottom:2px}
+
+.legend{text-align:center; color:var(--muted); font-size:.92rem; margin:8px 0 0}
+
+/* Work, notes style */
+.work{display:grid; grid-template-columns:auto auto auto; justify-content:center; column-gap:14px; row-gap:2px; margin:14px 0 0; font-size:clamp(1.1rem,3.4vw,1.4rem)}
+.work:empty{display:none}
+.work .L{justify-self:end} .work .R{justify-self:start}
+.work .first{font-weight:700}
+.work .red{color:var(--work); font-weight:700}
+.work .op{color:var(--work); font-weight:700; border-bottom:2px solid var(--work); padding:0 4px}
+
+/* Story */
+.story{font-size:1.08rem; background:#fff; border:2px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 6px}
+.story.mini{font-size:.95rem; padding:8px 12px; margin-bottom:12px}
+.def{margin:6px 0 0; text-align:center; color:var(--muted)}
+
+/* Choices */
+.choices{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:16px}
+@media (max-width:520px){ .choices{grid-template-columns:minmax(0,1fr)} }
+.choice{display:flex; align-items:center; gap:12px; text-align:left; padding:10px 14px; min-height:64px; border-radius:14px; border:2px solid var(--line); background:#fff; cursor:pointer; box-shadow:0 3px 0 var(--line)}
+.choice:hover{border-color:var(--green-2)}
+.choice:active{transform:translateY(2px); box-shadow:0 1px 0 var(--line)}
+.choice .key{flex:none; width:26px; height:26px; border-radius:7px; background:#f3ece0; display:grid; place-items:center; font-size:.8rem; font-weight:700; color:var(--muted)}
+.choice .main{font-size:1.45rem; font-weight:700; white-space:nowrap}
+.choice > span:last-child{min-width:0; flex:1}
+.choice .main.eqc{display:block; font-size:clamp(1.05rem,3.6vw,1.3rem); white-space:normal; line-height:1.3}
+.choice .main.eqc .t{white-space:nowrap}
+.choice .sub{display:block; font-size:.9rem; color:var(--muted); font-weight:400}
+.choice.wrong{border-color:var(--bad); background:var(--bad-bg); opacity:.75; cursor:default}
+.choice.right{border-color:var(--good); background:var(--good-bg)}
+.choice:disabled{cursor:default}
+
+.feedback{margin-top:14px; min-height:48px; border-radius:12px; padding:10px 14px; font-weight:700; text-align:center}
+.feedback.good{background:var(--good-bg); color:var(--good)}
+.feedback.bad{background:var(--bad-bg); color:var(--bad)}
+.controls{margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
+.btn{min-height:50px; padding:0 20px; border-radius:12px; border:0; background:var(--green); color:#fff; font-weight:700; font-size:1.05rem; cursor:pointer}
+.btn.ghost{background:#fff; color:var(--ink); border:2px solid var(--line)}
+.btn:hover{filter:brightness(1.08)}
+
+/* Summary */
+.overlay{position:fixed; inset:0; background:rgba(20,30,25,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:40}
+.dialog{background:var(--panel); border-radius:18px; max-width:470px; width:100%; padding:20px; max-height:calc(100vh - 32px); overflow:auto}
+.dialog h2{margin:0 0 4px; color:var(--green)}
+.giftrow{display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--line); padding:6px 0}
+.stars{color:var(--gold); letter-spacing:2px; font-size:1.15rem; white-space:nowrap}
+.stars .off{color:#d8cfbf}
+.tip{font-size:.95rem; color:var(--muted); background:#f6f1e7; border-radius:10px; padding:8px 10px}
+.catlist{margin:6px 0 0; padding-left:20px; color:var(--muted)}
+
+footer{text-align:center; color:var(--muted); font-size:.85rem; padding:4px 16px 18px}
+canvas#confetti{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:50}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important; transition:none !important} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <h1>🎁 Unwrap the Variable</h1>
+    <div class="stats">
+      <span class="pill" id="giftCount">Gifts unwrapped: 0</span>
+      <span class="pill" id="starCount">★ 0</span>
+    </div>
+  </div>
+  <nav class="levels" id="levels" aria-label="Choose a level"></nav>
+  <div class="progress-row">
+    <span id="levelName">Level 1</span>
+    <div class="bar" id="bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="barFill"></span></div>
+    <span id="giftOf">0 / 5 delivered</span>
+  </div>
+</header>
+
+<main>
+  <section class="card" aria-label="Game">
+    <ol class="tracker" id="tracker"></ol>
+    <p class="giftlabel" id="giftLabel">Gift 1 of 5</p>
+    <p class="instr" id="instr"></p>
+
+    <p class="story hidden" id="story"></p>
+    <p class="def hidden" id="def"></p>
+    <p class="story mini hidden" id="storyMini"></p>
+
+    <div class="stage" id="stage" aria-live="polite"></div>
+    <p class="legend" id="legend">The variable is the gift. The <b style="color:var(--red)">outer wrapping</b> comes off first, then the <b style="color:var(--green)">inner wrapping</b>.</p>
+    <div class="work" id="work" aria-label="Your work"></div>
+
+    <div class="choices" id="choices" role="group" aria-label="Answer choices"></div>
+    <div class="feedback hidden" id="feedback" role="status"></div>
+    <div class="controls hidden" id="nextRow"><button class="btn" id="nextBtn" type="button">Next gift →</button></div>
+  </section>
+</main>
+
+<footer>Learning activity created by B.Estes assisted with AI, used with permission.</footer>
+
+<div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-labelledby="sumTitle"><div class="dialog" id="dialog"></div></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+"use strict";
+
+const GIFTS_PER_LEVEL = 5;
+const LEVEL_NAMES = ["", "Positive coefficients", "Negative numbers", "Word problems"];
+const LAST_LEVEL = 3;
+const VARS = ["x","y","a","n","m","k","p","t","w","r"];
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const TIPS = {
+  "Undo order": "Unwrap from the outside in: undo + or − first, then × or ÷.",
+  "Opposite operation": "+ and − undo each other. × and ÷ undo each other.",
+  "Both sides": "Keep the equation balanced: whatever you do to one side, do to the other side.",
+  "Signs": "Keep the sign with the number. If the variable is multiplied by −7, divide by −7.",
+  "Check your answer": "Plug your answer into the ORIGINAL equation. Multiply or divide first, then add or subtract.",
+  "Write the equation": "The amount that happens \"each\" time multiplies the variable. The one-time amount is added or subtracted. The total goes on the other side."
+};
+
+// Each word problem lists its equation: constant b, coefficient k, total c (b first if constFirst)
+const WORD_PROBLEMS = [
+  {text:"Zoey won 20 concert tickets. She gave 2 tickets to each friend and still has 6 tickets left. How many friends does she have?", v:"f", def:"number of friends", k:2, b:6, c:20, constFirst:false, ans:7},
+  {text:"You bought a sandwich and 4 cookies. The sandwich cost $3 and you paid $5 in all. How much did each cookie cost?", v:"c", def:"cost of one cookie (dollars)", k:4, b:3, c:5, constFirst:true, ans:0.5},
+  {text:"A gym charges a $25 sign-up fee plus $10 per month. Jordan has paid $85. How many months has Jordan been a member?", v:"m", def:"number of months", k:10, b:25, c:85, constFirst:true, ans:6},
+  {text:"A taxi ride costs $3 to start plus $2 for every mile. Your ride cost $17. How many miles did you ride?", v:"d", def:"number of miles", k:2, b:3, c:17, constFirst:true, ans:7},
+  {text:"Marcus had a $50 gift card. He bought 3 shirts that each cost the same, and he has $14 left. How much did each shirt cost?", v:"s", def:"cost of one shirt (dollars)", k:-3, b:50, c:14, constFirst:true, ans:12},
+  {text:"A pizza costs $12 plus $1.50 for each topping. Your pizza cost $18. How many toppings did you get?", v:"t", def:"number of toppings", k:1.5, b:12, c:18, constFirst:true, ans:4},
+  {text:"It was 8°F at 6 a.m. The temperature rose 3°F every hour. After how many hours was it 29°F?", v:"h", def:"number of hours", k:3, b:8, c:29, constFirst:true, ans:7},
+  {text:"Maya had 40 stickers. She gave 4 stickers to each classmate and has 12 left. How many classmates got stickers?", v:"k", def:"number of classmates", k:-4, b:40, c:12, constFirst:true, ans:7},
+  {text:"A plane at 2,000 feet climbs 500 feet every minute. How many minutes until it reaches 6,500 feet?", v:"m", def:"number of minutes", k:500, b:2000, c:6500, constFirst:true, ans:9},
+  {text:"Parking at a concert costs $5, and each ticket costs $18. A family spent $77 in all. How many tickets did they buy?", v:"t", def:"number of tickets", k:18, b:5, c:77, constFirst:true, ans:4}
+];
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const ri = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const round = n => Math.round(n*1e6)/1e6;
+const near = (a,b) => Math.abs(a-b) < 1e-7;
+const sgn = () => Math.random() < .5 ? 1 : -1;
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function fmt(n){
+  n = round(n); const abs = Math.abs(n);
+  const s = (Number.isInteger(abs) && abs >= 1000) ? abs.toLocaleString("en-US") : String(abs);
+  return (n < 0 ? "−" : "") + s;
+}
+function signed(b){ return b >= 0 ? "+ " + fmt(b) : "− " + fmt(-b); }
+function coefStr(k){ return k === 1 ? "" : k === -1 ? "−" : fmt(k); }
+function paren(n){ return n < 0 ? "(" + fmt(n) + ")" : fmt(n); }
+function store(key, val){ try{ localStorage.setItem(key, String(val)); }catch(e){} }
+function load(key){ try{ return +localStorage.getItem(key) || 0; }catch(e){ return 0; } }
+const later = (fn, ms) => setTimeout(fn, reduceMotion ? 0 : ms);
+
+/* ---------- State ---------- */
+const state = {
+  level:1, inLevel:0, results:[], cats:{},
+  eq:null, stage:"full", phase:null, mistakes:0, giftCats:{},
+  busy:false, wp:null, wpQueue:[],
+  total:load("utv_total"), stars:load("utv_stars")
+};
+
+/* ---------- Equations ---------- */
+function genEq(level){
+  const v = pick(VARS);
+  if(level === 1){
+    const k = ri(2,9), x = ri(1,12), b = sgn()*ri(1,15);
+    return {v, kind:"mul", k, b, c:k*x+b, ans:x, constFirst:false};
+  }
+  // level 2: negative coefficients
+  const k = -ri(2,9); let x = ri(1,10); if(Math.random() < .65) x = -x;
+  const b = sgn()*ri(1,15);
+  return {v, kind:"mul", k, b, c:k*x+b, ans:x, constFirst:false};
+}
+
+// Plain left side (used in the notes-style work and in word-problem choices)
+function leftParts(eq, stage){
+  const V = {role:"var", html:eq.v};
+  if(stage === "solved") return [V];
+  if(eq.kind === "div"){
+    const frac = {role:"frac", num:V, den:fmt(eq.k)};
+    return stage === "mid" ? [frac] : [frac, {role:"addsub", html:signed(eq.b)}];
+  }
+  if(stage === "mid") return [{role:"muldiv", html:coefStr(eq.k)}, V];
+  if(eq.constFirst){
+    if(eq.k > 0) return [{role:"addsub", html:fmt(eq.b)+" +"}, {role:"muldiv", html:coefStr(eq.k)}, V];
+    return [{role:"addsub", html:fmt(eq.b)}, {role:"muldiv", html:"− "+coefStr(-eq.k)}, V];
+  }
+  return [{role:"muldiv", html:coefStr(eq.k)}, V, {role:"addsub", html:signed(eq.b)}];
+}
+function partsHtml(parts){
+  return parts.map((p,i) => {
+    const h = p.role === "frac" ? `<span class="frac"><span class="v">${p.num.html}</span><span>${p.den}</span></span>`
+            : p.role === "var" ? `<span class="v">${p.html}</span>` : p.html;
+    return (i === 0 || (p.role === "var" && parts[i-1].role === "muldiv") ? "" : " ") + h;
+  }).join("");
+}
+function partsPlain(parts){
+  return parts.map((p,i) => {
+    const t = p.role === "frac" ? p.num.html + "/" + p.den : p.html;
+    return (i === 0 || (p.role === "var" && parts[i-1].role === "muldiv") ? "" : " ") + t;
+  }).join("");
+}
+function rhsFor(stage){
+  const e = state.eq;
+  return stage === "full" ? e.c : stage === "mid" ? round(e.c - e.b) : e.ans;
+}
+function eqPlain(eq, stage, rhs){ return partsPlain(leftParts(eq, stage)) + " = " + fmt(rhs); }
+function outerWord(e){ return e.b >= 0 ? "adding " + fmt(e.b) : "subtracting " + fmt(-e.b); }
+function innerWord(e){ return e.kind === "mul" ? "multiplying by " + fmt(e.k) : "dividing by " + fmt(e.k); }
+
+/* ---------- Wrapped equation picture ---------- */
+function wrappedHtml(){
+  const e = state.eq, st = state.stage;
+  const V = `<span class="v">${e.v}</span>`;
+  const rhs = `<span>=</span><span>${fmt(rhsFor(st))}</span>`;
+  if(st === "solved") return `<span class="giftChip">🎁 ${V}</span>${rhs}`;
+  const innerContent = e.kind === "div"
+    ? `<span class="frac"><span class="v">${e.v}</span><span>${fmt(e.k)}</span></span>`
+    : `<span>${coefStr(e.k)}${V}</span>`;
+  const inner = `<span class="wrapL inner" id="innerL"><span class="tagL">inner wrapping</span><span class="inside">${innerContent}</span></span>`;
+  if(st === "mid") return inner + rhs;
+  let outerContent;
+  if(e.constFirst) outerContent = e.k > 0 ? `<span>${fmt(e.b)} +</span>${inner}` : `<span>${fmt(e.b)}</span>${inner}`;
+  else outerContent = `${inner}<span>${signed(e.b)}</span>`;
+  return `<span class="wrapL outer" id="outerL"><span class="tagL">outer wrapping</span><span class="inside">${outerContent}</span></span>` + rhs;
+}
+function renderStage(){ $("stage").innerHTML = wrappedHtml(); }
+
+/* ---------- Header ---------- */
+const levelsNav = $("levels");
+for(let i=1;i<=LAST_LEVEL;i++){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "lvl"; b.textContent = "Level " + i; b.title = LEVEL_NAMES[i]; b.dataset.level = i;
+  b.addEventListener("click", () => startLevel(i));
+  levelsNav.appendChild(b);
+}
+function updateHeader(){
+  $("giftCount").textContent = "Gifts unwrapped: " + state.total;
+  $("starCount").textContent = "★ " + state.stars;
+  $("levelName").textContent = "Level " + state.level + " · " + LEVEL_NAMES[state.level];
+  $("giftOf").textContent = state.inLevel + " / " + GIFTS_PER_LEVEL + " delivered";
+  $("barFill").style.width = (state.inLevel / GIFTS_PER_LEVEL * 100) + "%";
+  $("bar").setAttribute("aria-valuenow", state.inLevel);
+  $("giftLabel").textContent = "Gift " + Math.min(state.inLevel + 1, GIFTS_PER_LEVEL) + " of " + GIFTS_PER_LEVEL;
+  levelsNav.querySelectorAll(".lvl").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.level === state.level)));
+}
+
+/* ---------- Tracker ---------- */
+function renderTracker(){
+  const steps = (state.level === LAST_LEVEL ? [["write","Write the equation"]] : [])
+    .concat([["outer","Unwrap outer: undo + or −"],["inner","Unwrap inner: undo × or ÷"],["check","Check"]]);
+  const order = steps.map(s => s[0]);
+  const cur = state.phase === "done" ? order.length : order.indexOf(state.phase);
+  $("tracker").innerHTML = steps.map((s,i) =>
+    `<li class="${i < cur ? "done" : i === cur ? "now" : ""}"><span class="n">${i < cur ? "✓" : i+1}</span>${s[1]}</li>`).join("");
+}
+
+/* ---------- Feedback ---------- */
+function feedback(html, type){ const f = $("feedback"); f.className = "feedback " + type; f.innerHTML = html; }
+function clearFeedback(){ $("feedback").className = "feedback hidden"; $("feedback").innerHTML = ""; }
+function shake(){ const s = $("stage"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake"); }
+
+/* ---------- Choices ---------- */
+function renderChoices(list){
+  const box = $("choices"); box.innerHTML = "";
+  shuffle(list).forEach((c,i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice";
+    b.innerHTML = `<span class="key">${i+1}</span><span><span class="main${c.eqc ? " eqc" : ""}">${c.main}</span>${c.sub ? `<span class="sub">${c.sub}</span>` : ""}</span>`;
+    b.addEventListener("click", () => choose(c, b));
+    box.appendChild(b);
+  });
+  box.classList.remove("hidden");
+}
+function choose(c, btn){
+  if(state.busy || btn.disabled) return;
+  if(c.ok){
+    btn.classList.add("right");
+    $("choices").querySelectorAll(".choice").forEach(b => b.disabled = true);
+    c.onRight();
+  } else {
+    btn.classList.add("wrong"); btn.disabled = true;
+    state.mistakes++;
+    state.giftCats[c.cat] = (state.giftCats[c.cat] || 0) + 1;
+    if(c.shake) shake();
+    feedback(c.msg, "bad");
+  }
+}
+function uniqueDistractors(list, max){
+  const seen = new Set(), out = [];
+  list.forEach(c => { const key = c.main + "|" + (c.sub || ""); if(!seen.has(key)){ seen.add(key); out.push(c); } });
+  return out.slice(0, max);
+}
+
+/* ---------- Phases ---------- */
+function setPhase(p){
+  state.phase = p;
+  renderTracker();
+  const e = state.eq;
+  $("nextRow").classList.add("hidden");
+  $("legend").classList.toggle("hidden", p === "write" || p === "check" || p === "done");
+  if(p === "write") return writePhase();
+  renderStage();
+  if(p === "outer"){
+    $("instr").textContent = "Unwrap the outer layer. What undoes " + outerWord(e) + "?";
+    const outer = $("outerL"); if(outer) outer.classList.add("glow");
+    const undoSym = e.b >= 0 ? "−" : "+", sameSym = e.b >= 0 ? "+" : "−", n = fmt(Math.abs(e.b));
+    const innerUndo = e.kind === "mul" ? "÷ " + paren(e.k) : "× " + fmt(e.k);
+    renderChoices([
+      {ok:true, main:undoSym+" "+n, sub:"on both sides", onRight:() => undoStep(undoSym+n, "mid", "outerL")},
+      {main:sameSym+" "+n, sub:"on both sides", cat:"Opposite operation", msg:"That would wrap it tighter! What undoes " + outerWord(e) + "?"},
+      {main:innerUndo, sub:"on both sides", cat:"Undo order", shake:true, msg:"Unwrap from the outside in — undo addition or subtraction first!"},
+      {main:undoSym+" "+n, sub:"on the left side only", cat:"Both sides", msg:"Keep it balanced — whatever you do to one side, do to the other side too!"}
+    ]);
+  }
+  if(p === "inner"){
+    $("instr").textContent = "Unwrap the inner layer. What undoes " + innerWord(e) + "?";
+    const inner = $("innerL"); if(inner) inner.classList.add("glow");
+    let list;
+    if(e.kind === "mul"){
+      const k = e.k;
+      list = [
+        {ok:true, main:"÷ "+paren(k), sub:"on both sides", onRight:() => undoStep("÷"+paren(k), "solved", "innerL")},
+        {main:"× "+paren(k), sub:"on both sides", cat:"Opposite operation", msg:"That would wrap it tighter! What undoes " + innerWord(e) + "?"},
+        {main:(k > 0 ? "− " : "+ ") + fmt(Math.abs(k)), sub:"on both sides", cat:"Opposite operation", msg:e.v + " is being multiplied by " + fmt(k) + ", not added to. What undoes multiplication?"},
+        k < 0
+          ? {main:"÷ "+fmt(-k), sub:"on both sides", cat:"Signs", msg:"Watch the sign! " + e.v + " is multiplied by " + fmt(k) + ", so divide by " + fmt(k) + "."}
+          : {main:"÷ "+fmt(k), sub:"on the left side only", cat:"Both sides", msg:"Keep it balanced — whatever you do to one side, do to the other side too!"}
+      ];
+    } else {
+      const k = e.k;
+      list = [
+        {ok:true, main:"× "+fmt(k), sub:"on both sides", onRight:() => undoStep("×"+fmt(k), "solved", "innerL")},
+        {main:"÷ "+fmt(k), sub:"on both sides", cat:"Opposite operation", msg:"That would wrap it tighter! What undoes dividing by " + fmt(k) + "?"},
+        {main:"− "+fmt(k), sub:"on both sides", cat:"Opposite operation", msg:e.v + " is being divided by " + fmt(k) + ". What undoes division?"},
+        {main:"× "+fmt(k), sub:"on the left side only", cat:"Both sides", msg:"Keep it balanced — whatever you do to one side, do to the other side too!"}
+      ];
+    }
+    renderChoices(list);
+  }
+  if(p === "check") checkPhase();
+}
+
+function addWorkEq(stage, cls){
+  const w = $("work");
+  [["L "+cls, partsHtml(leftParts(state.eq, stage))], ["M "+cls, "="], ["R "+cls, fmt(rhsFor(stage))]]
+    .forEach(([c,h]) => { const d = document.createElement("div"); d.className = c; d.innerHTML = h; w.appendChild(d); });
+}
+function addWorkOp(txt){
+  const w = $("work");
+  [["L op", txt], ["M", ""], ["R op", txt]].forEach(([c,t]) => { const d = document.createElement("div"); d.className = c; d.textContent = t; w.appendChild(d); });
+}
+
+function undoStep(opTxt, newStage, layerId){
+  state.busy = true;
+  const e = state.eq;
+  if(!$("work").children.length) addWorkEq(state.stage, "first");
+  addWorkOp(opTxt);
+  const layer = $(layerId);
+  if(layer){ layer.classList.remove("glow"); layer.classList.add("torn"); }
+  later(() => {
+    state.stage = newStage;
+    addWorkEq(newStage, "red");
+    state.busy = false;
+    if(newStage === "mid"){
+      feedback("Outer layer off! Now it's " + eqPlain(e, "mid", rhsFor("mid")) + ".", "good");
+      setPhase("inner");
+    } else {
+      confetti();
+      feedback("🎁 " + e.v + " = " + fmt(e.ans) + " — the gift is unwrapped! Now check it.", "good");
+      setPhase("check");
+    }
+  }, 700);
+}
+
+/* ---------- Check ---------- */
+function checkExprHtml(){
+  const e = state.eq, a = '<span class="v">' + fmt(e.ans) + '</span>';
+  if(e.kind === "div") return '<span class="frac"><span>' + (e.ans < 0 ? "(" + a + ")" : a) + '</span><span>' + fmt(e.k) + '</span></span> ' + signed(e.b);
+  if(e.constFirst) return e.k > 0 ? fmt(e.b) + " + " + fmt(e.k) + "(" + a + ")" : fmt(e.b) + " − " + fmt(-e.k) + "(" + a + ")";
+  return fmt(e.k) + "(" + a + ") " + signed(e.b);
+}
+function checkPhase(){
+  const e = state.eq;
+  $("instr").textContent = "Check: put " + e.v + " = " + fmt(e.ans) + " back into the original equation.";
+  $("stage").innerHTML = `<span>${checkExprHtml()}</span><span>=</span><span style="color:var(--muted)">?</span>`;
+  const c = e.c;
+  const cands = e.kind === "div"
+    ? [round((e.ans + e.b) / e.k), round(e.ans / e.k - e.b), round(-c)]
+    : [round(e.k * (e.ans + e.b)), round(e.k * e.ans - e.b), round(-c)];
+  const nums = [];
+  cands.forEach(n => { if(!near(n, c) && !nums.some(m => near(m, n))) nums.push(n); });
+  while(nums.length < 3){ const n = round(c + sgn()*ri(1,6)); if(!near(n,c) && !nums.some(m => near(m,n))) nums.push(n); }
+  const msg = "Not quite. Follow the order of operations: " + (e.kind === "div" ? "divide" : "multiply") + " first, then add or subtract.";
+  renderChoices([
+    {ok:true, main:fmt(c), onRight:deliver},
+    ...nums.slice(0,3).map(n => ({main:fmt(n), cat:"Check your answer", msg}))
+  ]);
+}
+
+function starsHtml(n){ return "★".repeat(n) + '<span class="off">' + "★".repeat(3-n) + "</span>"; }
+function deliver(){
+  const e = state.eq;
+  const stars = state.mistakes === 0 ? 3 : state.mistakes === 1 ? 2 : 1;
+  state.results.push({eq:eqPlain(e, "full", e.c), stars});
+  Object.entries(state.giftCats).forEach(([c,n]) => state.cats[c] = (state.cats[c] || 0) + n);
+  state.total++; state.stars += stars; state.inLevel++;
+  store("utv_total", state.total); store("utv_stars", state.stars);
+  updateHeader();
+  $("stage").innerHTML = `<span>${fmt(e.c)}</span><span>=</span><span>${fmt(e.c)}</span><span style="color:var(--good)">✓</span>`;
+  feedback("Both sides match — gift delivered! <span class=\"stars\">" + starsHtml(stars) + "</span>" +
+    (state.wp ? "<br>Answer: the " + state.wp.def + " is " + fmt(e.ans) + "." : ""), "good");
+  $("instr").textContent = "Gift delivered! 🎉";
+  state.phase = "done"; renderTracker();
+  $("choices").classList.add("hidden");
+  $("nextBtn").textContent = state.inLevel >= GIFTS_PER_LEVEL ? "See level results →" : "Next gift →";
+  $("nextRow").classList.remove("hidden");
+  setTimeout(() => $("nextBtn").focus(), 0);
+}
+$("nextBtn").addEventListener("click", () => { if(state.inLevel >= GIFTS_PER_LEVEL) showSummary(); else newGift(); });
+
+/* ---------- Word problems ---------- */
+function writePhase(){
+  const w = state.wp;
+  $("instr").textContent = "Which equation matches the story?";
+  $("story").textContent = w.text; $("story").classList.remove("hidden");
+  $("def").innerHTML = 'Let <span class="v">' + w.v + "</span> = " + w.def + "."; $("def").classList.remove("hidden");
+  $("stage").classList.add("hidden");
+  const base = {v:w.v, kind:"mul", constFirst:w.constFirst};
+  const eqText = (k,b,c) => "<span class=\"t\">" + partsHtml(leftParts(Object.assign({}, base, {k,b}), "full")) + "</span> <span class=\"t\">= " + fmt(c) + "</span>";
+  const solves = (k,b,c) => near((c - b) / k, w.ans);
+  const s = x => x < 0 ? -1 : 1;
+  const cands = [
+    [s(w.k)*Math.abs(w.b), s(w.b)*Math.abs(w.k), w.c],
+    w.constFirst ? [-w.k, w.b, w.c] : [w.k, -w.b, w.c],
+    [w.k, s(w.b)*w.c, Math.abs(w.b)],
+    [w.k, w.c, w.b]
+  ].filter(([k,b,c]) => k !== 0 && !solves(k,b,c));
+  const msg = "That equation doesn't match the story. Which number happens each time (it multiplies " + w.v + ")? Which happens just once? Which is the total?";
+  const list = uniqueDistractors(cands.map(([k,b,c]) => ({eqc:true, main:eqText(k,b,c), cat:"Write the equation", msg})), 3);
+  renderChoices([{ok:true, eqc:true, main:eqText(w.k, w.b, w.c), onRight:() => {
+    state.busy = true;
+    feedback("That matches the story!", "good");
+    later(() => { state.busy = false; useStoryEquation(w); }, 700);
+  }}].concat(list));
+}
+function useStoryEquation(w){
+  {
+    state.eq = {v:w.v, kind:"mul", k:w.k, b:w.b, c:w.c, ans:w.ans, constFirst:w.constFirst};
+    $("story").classList.add("hidden"); $("def").classList.add("hidden");
+    $("storyMini").textContent = w.text; $("storyMini").classList.remove("hidden");
+    $("stage").classList.remove("hidden");
+    feedback("That matches the story! Now unwrap it.", "good");
+    setPhase("outer");
+  }
+}
+
+/* ---------- Flow ---------- */
+function newGift(){
+  state.mistakes = 0; state.giftCats = {}; state.busy = false; state.wp = null; state.stage = "full";
+  $("work").innerHTML = "";
+  clearFeedback();
+  ["story","def","storyMini"].forEach(id => $(id).classList.add("hidden"));
+  $("stage").classList.remove("hidden");
+  updateHeader();
+  if(state.level === LAST_LEVEL){
+    state.wp = state.wpQueue[state.inLevel % state.wpQueue.length];
+    state.eq = null;
+    setPhase("write");
+  } else {
+    state.eq = genEq(state.level);
+    setPhase("outer");
+  }
+}
+function startLevel(n){
+  $("overlay").classList.add("hidden");
+  state.level = n; state.inLevel = 0; state.results = []; state.cats = {};
+  if(n === LAST_LEVEL) state.wpQueue = shuffle(WORD_PROBLEMS).slice(0, GIFTS_PER_LEVEL);
+  newGift();
+}
+function showSummary(){
+  const res = state.results, total = res.reduce((s,r) => s + r.stars, 0);
+  const cats = Object.entries(state.cats).sort((a,b) => b[1] - a[1]);
+  let trick;
+  if(cats.length){
+    const [name, count] = cats[0];
+    trick = "<p><b>Trickiest step:</b> " + name + " (" + count + " mistake" + (count === 1 ? "" : "s") + ")</p>" +
+      '<p class="tip">' + TIPS[name] + "</p>" +
+      (cats.length > 1 ? '<ul class="catlist">' + cats.slice(1).map(([c,n]) => "<li>" + c + ": " + n + "</li>").join("") + "</ul>" : "");
+  } else trick = "<p><b>Perfect wrapping!</b> No mistakes this level.</p>";
+  const rows = res.map((r,i) => '<div class="giftrow"><span>Gift ' + (i+1) + ": " + r.eq + '</span><span class="stars">' + starsHtml(r.stars) + "</span></div>").join("");
+  $("dialog").innerHTML = '<h2 id="sumTitle">Level ' + state.level + " complete! 🎁</h2><p><b>" + total + " of " + (GIFTS_PER_LEVEL*3) + " stars</b></p>" + rows + trick +
+    '<div class="controls"><button class="btn ghost" type="button" id="sumReplay">Replay level</button><button class="btn" type="button" id="sumNext">' +
+    (state.level < LAST_LEVEL ? "Next level →" : "New word problems") + "</button></div>";
+  $("overlay").classList.remove("hidden");
+  $("sumReplay").addEventListener("click", () => startLevel(state.level));
+  $("sumNext").addEventListener("click", () => startLevel(state.level < LAST_LEVEL ? state.level + 1 : LAST_LEVEL));
+  $("sumNext").focus();
+}
+$("overlay").addEventListener("keydown", e => {
+  if(e.key !== "Tab") return;
+  const f = [...$("dialog").querySelectorAll("button")];
+  if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length-1].focus(); }
+  else if(!e.shiftKey && document.activeElement === f[f.length-1]){ e.preventDefault(); f[0].focus(); }
+});
+document.addEventListener("keydown", e => {
+  if(e.ctrlKey || e.metaKey || e.altKey || !$("overlay").classList.contains("hidden")) return;
+  const n = +e.key;
+  if(n >= 1 && n <= 4){ const b = $("choices").querySelectorAll(".choice")[n-1]; if(b && !$("choices").classList.contains("hidden")) b.click(); }
+});
+
+/* ---------- Confetti ---------- */
+function confetti(){
+  if(reduceMotion) return;
+  const c = $("confetti"), ctx = c.getContext("2d");
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const r = $("stage").getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const colors = ["#b8322a","#e9584a","#1d5c42","#2b7a57","#f3cf72","#d9a22b","#ffffff"];
+  const ps = Array.from({length:130}, () => ({x:cx, y:cy, vx:(Math.random()-.5)*13, vy:-Math.random()*12-4, s:ri(6,10), c:pick(colors), rot:Math.random()*6, vr:(Math.random()-.5)*.35}));
+  let t = 0;
+  (function frame(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore(); });
+    if(++t < 120) requestAnimationFrame(frame); else ctx.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+startLevel(1);
+})();
+</script>
+</body>
+</html>
